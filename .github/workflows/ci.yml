@@ -1,0 +1,20 @@
+name: C++ inference
+on: [push, pull_request]
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install media and build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libopencv-dev python3
+      - run: cmake --preset release
+      - run: cmake --build --preset release --parallel 2
+      - run: ctest --preset release
+  core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libopencv-dev
+      - run: cmake --preset core-tests
+      - run: cmake --build --preset core-tests --parallel 2
+      - run: ctest --preset core-tests

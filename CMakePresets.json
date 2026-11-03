@@ -1,0 +1,48 @@
+{
+  "version": 5,
+  "configurePresets": [
+    {
+      "name": "release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "WERROR": "ON"
+      }
+    },
+    {
+      "name": "core-tests",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-core-tests",
+      "cacheVariables": {
+        "BUILD_APP": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "core-tests",
+      "configurePreset": "core-tests"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "core-tests",
+      "configurePreset": "core-tests",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+set(ONNXRUNTIME_ROOT "" CACHE PATH "Existing ONNX Runtime SDK")
+if(NOT ONNXRUNTIME_ROOT)
+  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64)$")
+    message(FATAL_ERROR "Set ONNXRUNTIME_ROOT to the ONNX Runtime SDK for this platform")
+  endif()
+  include(FetchContent)
+  FetchContent_Declare(ort_sdk
+    URL https://github.com/microsoft/onnxruntime/releases/download/v1.19.2/onnxruntime-linux-x64-1.19.2.tgz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(ort_sdk)
+  set(ONNXRUNTIME_ROOT "${ort_sdk_SOURCE_DIR}")
+endif()
+find_path(ORT_INCLUDE onnxruntime_cxx_api.h PATHS "${ONNXRUNTIME_ROOT}/include" NO_DEFAULT_PATH REQUIRED)
+find_library(ORT_LIBRARY onnxruntime PATHS "${ONNXRUNTIME_ROOT}/lib" NO_DEFAULT_PATH REQUIRED)
+add_library(onnxruntime UNKNOWN IMPORTED)
+set_target_properties(onnxruntime PROPERTIES IMPORTED_LOCATION "${ORT_LIBRARY}" INTERFACE_INCLUDE_DIRECTORIES "${ORT_INCLUDE}")

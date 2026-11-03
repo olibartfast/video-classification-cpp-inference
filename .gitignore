@@ -1,0 +1,12 @@
+build*/
+.venv/
+__pycache__/
+*.pyc
+features/
+results/
+output/
+*.onnx
+*.onnx.data
+*.pt
+*.f32
+.write-check

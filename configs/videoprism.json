@@ -1,0 +1,16 @@
+{
+  "shortest_edge": 0,
+  "interpolation": 2,
+  "rescale": 0.00392156862745098,
+  "offset": 0,
+  "mean": [
+    0,
+    0,
+    0
+  ],
+  "std": [
+    1,
+    1,
+    1
+  ]
+}
