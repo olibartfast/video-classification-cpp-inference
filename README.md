@@ -90,3 +90,5 @@ Local validation covers stable softmax, input validation, all six normalization 
 **Real-model export/parity, dataset accuracy, GPU backends and six-model benchmarks remain unvalidated.** CI configuration is included; hosted CI has not been run in this workspace.
 
 See [docs/design.md](docs/design.md) for source snapshots, library boundaries and remaining work, and [docs/datasets.md](docs/datasets.md) for the dataset shortlist.
+
+The planned real-model and temporal action-recognition work is specified in [docs/specs](docs/specs/README.md).
