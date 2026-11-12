@@ -91,4 +91,4 @@ Local validation covers stable softmax, input validation, all six normalization 
 
 See [docs/design.md](docs/design.md) for source snapshots, library boundaries and remaining work, and [docs/datasets.md](docs/datasets.md) for the dataset shortlist.
 
-The planned real-model and temporal action-recognition work is specified in [docs/specs](docs/specs/README.md).
+The project constitution, roadmap, and dated feature packets are in [specs/](specs/README.md). See the [Colab GPU validation packet](specs/2026-11-12-colab-gpu-smoke/requirements.md) for the prepared notebook and pending runtime checks.

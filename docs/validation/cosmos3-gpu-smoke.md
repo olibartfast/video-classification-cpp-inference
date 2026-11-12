@@ -2,6 +2,8 @@
 
 This smoke test exercises Roboflow's pinned Cosmos 3 Edge action-recognition adapter on the public, pretrained zero-shot reasoner. It checks local model loading, CUDA generation, timestamp/span parsing, and resource use. It does not measure recognition accuracy. The adapter returns unscored free-text spans; an empty parsed span list is recorded as a partial result and exits with status 2.
 
+The canonical SDD [requirements](../../specs/2026-11-12-colab-gpu-smoke/requirements.md), [plan](../../specs/2026-11-12-colab-gpu-smoke/plan.md), and [validation evidence](../../specs/2026-11-12-colab-gpu-smoke/validation.md) track this increment. This page is the execution runbook.
+
 ## Pinned inputs
 
 - Roboflow `inference-models` implementation: commit [`fad10bfc064569b9fef7b5ef7a5c6db8cddf5f9d`](https://github.com/roboflow/inference/tree/fad10bfc064569b9fef7b5ef7a5c6db8cddf5f9d), package version `0.39.8`.
