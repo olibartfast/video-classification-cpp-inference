@@ -41,6 +41,7 @@ Expected success: exit 0 and a nonempty valid span list. Exact generation wordin
 | GV4 notebook delivery | Delivery passed; Colab runtime persistence remains untested. | The notebook is in the connected Drive folder as recorded above. The successful runtime evidence is persisted locally in the ignored results directory; the Colab notebook was not executed. |
 | GV5 product boundary | Passed, 2026-11-13. | Changes are limited to the harness's response recorder, its embedded notebook copy, and validation/roadmap records. No native C++ runtime, trained V-JEPA result, fixed-vocabulary accuracy, or GPU backend claim was added. |
 | GV6 bounded execution and errors | Passed for the corrected Brev run. | The run requested two seconds at 4 FPS and sampled eight frames. The first instrumented run and Brev CLI's automatic retry are retained as partial results; a missing-harness preflight mock also wrote a failed `status.json`. Install-failure behavior was not exercised. |
+| GV1–GV3 rerun on L40 | Passed on Brev, 2026-11-13 evening. | Independent rerun on `hyperstack_L40` (see below): exit 0, `success`, one valid span, pinned commit/revision match, same video SHA-256. Remote results were deleted with the instance; the run record below is the evidence. |
 
 ## Brev runtime evidence — 2026-11-13
 
@@ -51,6 +52,18 @@ The first generation returned a JSON timeline under `thinking` and an empty `ans
 The corrected run used Python 3.12.16, PyTorch `2.8.0+cu128`, Transformers `5.15.0`, and OpenCV `5.0.0`; `pip check` found no broken requirements. The RTX A6000 used BF16. The example video SHA-256 is `ff205f86ae169031c0e12c8c6bc8aabe24aeb44b84a16cba977669b29912f5fc`. Eight sampled frames map to source indices `[0, 2, 5, 8, 10, 12, 15, 18]`. The parsed span covers sampled frames 0–7 and source frames 0–18. Model load took 3.812 seconds and inference took 7.159 seconds. Peak allocated/reserved CUDA memory was 6.67/7.30 GiB; these peaks cover inference after the harness reset counters, with the loaded model resident, and do not measure the load peak. This was one cold run, not a benchmark or accuracy evaluation.
 
 The corrected local harness SHA-256 is `6794e464cbe24555bd34cb9e1f3384a5f8f0cf52ea1563bcf93be562cae88b5e`; the result folder also records that hash and the exact pins. The actual output and logs are retained under `results/cosmos3-smoke/20261112T235521Z/`. Provider provisioning/reset outputs were observed in the session but were not saved as raw Brev logs.
+
+## Brev L40 rerun — 2026-11-13 evening
+
+The user authorized one NVIDIA Brev instance for all three pending tests (Cosmos smoke, VideoMAE parity, C++ build). The created instance was `video-vc-test`, type `hyperstack_L40` (Hyperstack via Shadeform), one L40 with 48 GB VRAM at $1.20/hour. It was deleted in the same session after the runs; no idle instance was left. Remote result directories were deleted with it; the run record below is the evidence, plus a local copy of the smoke `result.json` (5,683 bytes).
+
+Remote setup fixes, all observed on the box: system cmake was 3.22.1, below the repo minimum 3.24 (`CMakeLists.txt:1`) and unable to read preset version 5, so cmake 4.4.4 was installed via pip; `python3.10-venv` was installed via apt before creating virtualenvs; the adapter was installed from the runbook URL `roboflow/inference.git@fad10bfc...#subdirectory=inference_models` (a `roboflow/inference-models.git` URL fails: no such repository); and `inference-models` 0.39.8 pulled torch 2.14.1 (CUDA 13), which the 570.195.03 driver cannot initialize (max CUDA 12.8), so torch was force-reinstalled to `2.8.0+cu128`/`torchvision 0.23.0`, after which `torch.cuda.is_available()` was true.
+
+Test 3 (C++ build): configure passed, build 11/11, `ctest --preset release` 3/3 passed in 3.80 seconds (`classification`, `video`, `cli_smoke`).
+
+Test 2 (VideoMAE parity): `.venv-videomae` with torch `2.11.0+cu128` and Transformers `5.14.1`. `export_videomae_classifier.py` exited 0; native tensor fixture top-5 `[143, 201, 278, 358, 148]` matched source with max probability error `1.3e-08`. `validate_videomae_video.py` exited 0 with status `completed` on a remote-generated 240-frame MP4 (320x240 mp4v); all gates true (processor parity, source/ONNX, top-5 agreement, both probability gates, tensor/video agreement).
+
+Test 1 (Cosmos smoke): `.venv-cosmos` with torch `2.8.0+cu128`, Transformers `5.15.0`, `inference-models` 0.39.8. `scripts/cosmos3_action_smoke.py --duration-seconds 2` exited 0 with status `success` and one span covering sampled frames 0–7 and source frames 0–18. Installed and required Roboflow commits both match `fad10bfc064569b9fef7b5ef7a5c6db8cddf5f9d`; model revision is `5b590285c565623fb8a47c123708d27866b0564a`; example video SHA-256 is `ff205f86ae169031c0e12c8c6bc8aabe24aeb44b84a16cba977669b29912f5fc`; eight sampled frames map to source indices `[0, 2, 5, 8, 10, 12, 15, 18]`. Load took 2.3005 seconds and inference 4.5492 seconds. Peak allocated/reserved CUDA memory was 7165832192/7834959872 bytes. Environment: Python 3.10.12, `torch_cuda` 12.8, OpenCV 4.14.0, `NVIDIA L40, 570.195.03, 49140 MiB`. One cold run, not a benchmark or accuracy evaluation.
 
 ## Deviations and completion gate
 
