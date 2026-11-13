@@ -8,6 +8,92 @@
 
 namespace video_classification {
 namespace {
+struct AxisWeight {
+    int index;
+    std::int16_t weight;
+};
+
+struct AxisWeights {
+    std::vector<std::vector<AxisWeight>> indices;
+    int precision = 0;
+};
+
+AxisWeights antialias_weights(int source_size, int destination_size) {
+    std::vector<std::vector<std::pair<int, double>>> floating(static_cast<std::size_t>(destination_size));
+    const double scale = static_cast<double>(source_size) / destination_size;
+    const double support = std::max(scale, 1.0);
+    double max_weight = 0;
+    for (int out = 0; out < destination_size; ++out) {
+        const double center = (out + 0.5) * scale;
+        const int first = std::max(0, static_cast<int>(center - support + 0.5));
+        const int last = std::min(source_size - 1, static_cast<int>(center + support + 0.5));
+        auto& weights = floating[static_cast<std::size_t>(out)];
+        double sum = 0;
+        for (int in = first; in <= last; ++in) {
+            const double distance = std::abs((in + 0.5 - center) / support);
+            const double weight = std::max(0.0, 1.0 - distance);
+            if (weight > 0) { weights.push_back({in, weight}); sum += weight; }
+        }
+        if (sum <= 0) throw std::runtime_error("Antialias resize produced an empty filter");
+        for (auto& entry : weights) { entry.second /= sum; max_weight = std::max(max_weight, entry.second); }
+    }
+    int precision = 22;
+    for (int p = 0; p < 22; ++p) {
+        const auto next_max = static_cast<int>(0.5 + max_weight * static_cast<double>(1 << (p + 1)));
+        if (next_max >= 32768) { precision = p; break; }
+    }
+    const int factor = 1 << precision;
+    AxisWeights result;
+    result.indices.resize(static_cast<std::size_t>(destination_size));
+    result.precision = precision;
+    for (int out = 0; out < destination_size; ++out) {
+        auto& quantized = result.indices[static_cast<std::size_t>(out)];
+        for (const auto& [index, weight] : floating[static_cast<std::size_t>(out)]) {
+            const auto coefficient = static_cast<std::int16_t>(std::floor(weight * factor + 0.5));
+            quantized.push_back({index, coefficient});
+        }
+    }
+    return result;
+}
+
+cv::Mat resize_bilinear_antialias(const cv::Mat& source, cv::Size size) {
+    const auto x_weights = antialias_weights(source.cols, size.width);
+    const auto y_weights = antialias_weights(source.rows, size.height);
+    cv::Mat horizontal(source.rows, size.width, CV_8UC3);
+    for (int y = 0; y < source.rows; ++y) {
+        for (int x = 0; x < size.width; ++x) {
+            std::array<std::int64_t, 3> value{};
+            for (const auto& weight : x_weights.indices[static_cast<std::size_t>(x)]) {
+                const auto pixel = source.at<cv::Vec3b>(y, weight.index);
+                for (int channel = 0; channel < 3; ++channel)
+                    value[channel] += static_cast<std::int64_t>(pixel[channel]) * weight.weight;
+            }
+            auto& output = horizontal.at<cv::Vec3b>(y, x);
+            for (int channel = 0; channel < 3; ++channel) {
+                const auto rounded = (value[channel] + (std::int64_t{1} << (x_weights.precision - 1))) >> x_weights.precision;
+                output[channel] = static_cast<std::uint8_t>(std::clamp<std::int64_t>(rounded, 0, 255));
+            }
+        }
+    }
+    cv::Mat output(size.height, size.width, CV_8UC3);
+    for (int y = 0; y < size.height; ++y) {
+        for (int x = 0; x < size.width; ++x) {
+            std::array<std::int64_t, 3> value{};
+            for (const auto& weight : y_weights.indices[static_cast<std::size_t>(y)]) {
+                const auto pixel = horizontal.at<cv::Vec3b>(weight.index, x);
+                for (int channel = 0; channel < 3; ++channel)
+                    value[channel] += static_cast<std::int64_t>(pixel[channel]) * weight.weight;
+            }
+            auto& pixel = output.at<cv::Vec3b>(y, x);
+            for (int channel = 0; channel < 3; ++channel) {
+                const auto rounded = (value[channel] + (std::int64_t{1} << (y_weights.precision - 1))) >> y_weights.precision;
+                pixel[channel] = static_cast<std::uint8_t>(std::clamp<std::int64_t>(rounded, 0, 255));
+            }
+        }
+    }
+    return output;
+}
+
 void validate(ClipShape s, const PreprocessConfig& c) {
     if (s.frames < 1 || s.frames > 1024 || s.height < 1 || s.width < 1 || s.height > 4096 || s.width > 4096)
         throw std::invalid_argument("Invalid clip dimensions");
@@ -15,6 +101,7 @@ void validate(ClipShape s, const PreprocessConfig& c) {
     if (elements > 512ULL * 1024 * 1024) throw std::invalid_argument("Clip exceeds 2 GiB tensor limit");
     if (c.shortest_edge < 0 || c.shortest_edge > 8192 || (c.interpolation != cv::INTER_LINEAR && c.interpolation != cv::INTER_CUBIC))
         throw std::invalid_argument("Invalid resize configuration");
+    if (c.antialias && c.interpolation != cv::INTER_LINEAR) throw std::invalid_argument("Antialias is supported only for bilinear resize");
     if (!std::isfinite(c.rescale) || !std::isfinite(c.offset)) throw std::invalid_argument("Invalid rescale or offset");
     for (int i = 0; i < 3; ++i)
         if (!std::isfinite(c.mean[i]) || !std::isfinite(c.std[i]) || c.std[i] <= 0) throw std::invalid_argument("Invalid normalization");
@@ -63,6 +150,13 @@ PreprocessConfig load_preprocess_config(const std::string& path, PreprocessConfi
     f["interpolation"] >> c.interpolation;
     f["rescale"] >> c.rescale;
     f["offset"] >> c.offset;
+    if (!f["antialias"].empty()) {
+        if (!f["antialias"].isInt()) throw std::invalid_argument("antialias must be a boolean");
+        int enabled = 0;
+        f["antialias"] >> enabled;
+        if (enabled != 0 && enabled != 1) throw std::invalid_argument("antialias must be boolean");
+        c.antialias = enabled != 0;
+    }
     if (f["mean"].size() != 3 || f["std"].size() != 3) throw std::invalid_argument("mean/std must have three channels");
     for (int i = 0; i < 3; ++i) { f["mean"][i] >> c.mean[i]; f["std"][i] >> c.std[i]; }
     validate({1, 1, 1, Layout::NTCHW}, c);
@@ -110,10 +204,14 @@ std::vector<float> preprocess(const std::vector<cv::Mat>& frames, ClipShape s, c
             const double scale = static_cast<double>(c.shortest_edge) / std::min(frames[t].rows, frames[t].cols);
             const double h = frames[t].rows * scale, w = frames[t].cols * scale;
             if (h > 32768 || w > 32768 || h * w > 67108864) throw std::invalid_argument("Resized frame too large");
-            cv::resize(frames[t], resized, cv::Size(static_cast<int>(w), static_cast<int>(h)), 0, 0, c.interpolation);
+            const cv::Size resize_size(static_cast<int>(w), static_cast<int>(h));
+        if (c.antialias)
+                resized = resize_bilinear_antialias(frames[t], resize_size);
+            else cv::resize(frames[t], resized, resize_size, 0, 0, c.interpolation);
             if (resized.rows < s.height || resized.cols < s.width) throw std::invalid_argument("Resize smaller than requested crop");
             resized = resized(cv::Rect((resized.cols - s.width) / 2, (resized.rows - s.height) / 2, s.width, s.height));
-        } else cv::resize(frames[t], resized, cv::Size(s.width, s.height), 0, 0, c.interpolation);
+        } else if (c.antialias) resized = resize_bilinear_antialias(frames[t], cv::Size(s.width, s.height));
+        else cv::resize(frames[t], resized, cv::Size(s.width, s.height), 0, 0, c.interpolation);
         cv::cvtColor(resized, rgb, cv::COLOR_BGR2RGB);
         for (int y = 0; y < s.height; ++y) for (int x = 0; x < s.width; ++x) for (std::size_t ch = 0; ch < 3; ++ch) {
             const auto pixel = static_cast<std::size_t>(y) * s.width + x;

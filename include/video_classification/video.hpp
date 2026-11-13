@@ -15,6 +15,7 @@ struct ClipShape {
 struct PreprocessConfig {
     int shortest_edge = 0;
     int interpolation = 1;
+    bool antialias = false;
     float rescale = 1.0F / 255.0F;
     float offset = 0;
     std::array<float, 3> mean{0.485F, 0.456F, 0.406F};

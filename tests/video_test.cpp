@@ -1,7 +1,9 @@
 #include "video_classification/video.hpp"
+#include <opencv2/imgproc.hpp>
 #include <opencv2/videoio.hpp>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 using namespace video_classification;
@@ -34,9 +36,51 @@ int main() {
         config.shortest_edge = 2;
         auto crop = preprocess({gradient}, {1, 2, 2, Layout::NTCHW}, config);
         require(std::abs(crop[0] - 50.0F / 255) < 1e-5F && std::abs(crop[1] - 100.0F / 255) < 1e-5F, "center crop");
+        cv::Mat downsample(4, 8, CV_8UC3, cv::Scalar(0, 0, 0));
+        const unsigned char red[] = {0, 0, 0, 100, 100, 100, 200, 200};
+        for (int y = 0; y < downsample.rows; ++y)
+            for (int x = 0; x < downsample.cols; ++x) downsample.at<cv::Vec3b>(y, x)[2] = red[x];
+        PreprocessConfig antialias;
+        antialias.shortest_edge = 2;
+        antialias.antialias = true;
+        antialias.mean = {0, 0, 0};
+        antialias.std = {1, 1, 1};
+        const auto antialiased = preprocess({downsample}, {1, 2, 2, Layout::NTCHW}, antialias);
+        require(std::abs(antialiased[0] - 50.0F / 255.0F) < 1e-5F &&
+                std::abs(antialiased[1] - 113.0F / 255.0F) < 1e-5F,
+                "antialiased half-pixel resize with centered crop and RGB order");
+        cv::Mat checker(2, 2, CV_8UC3);
+        const unsigned char pattern[2][2] = {{0, 255}, {255, 0}};
+        for (int y = 0; y < 2; ++y) for (int x = 0; x < 2; ++x)
+            checker.at<cv::Vec3b>(y, x) = cv::Vec3b(pattern[y][x], pattern[y][x], pattern[y][x]);
+        auto enlargement_config = antialias;
+        enlargement_config.shortest_edge = 0;
+        const auto enlarged = preprocess({checker}, {1, 4, 4, Layout::NTCHW}, enlargement_config);
+        const unsigned char expected_enlarged[4][4] = {
+            {0, 64, 191, 255}, {64, 96, 159, 191},
+            {191, 159, 96, 64}, {255, 191, 64, 0},
+        };
+        for (int y = 0; y < 4; ++y) for (int x = 0; x < 4; ++x)
+            require(std::abs(enlarged[static_cast<std::size_t>(y) * 4 + x] - expected_enlarged[y][x] / 255.0F) < 1e-5F,
+                    "antialiased bilinear enlargement fixture");
+        auto unsupported = antialias;
+        unsupported.interpolation = cv::INTER_CUBIC;
+        try { (void)preprocess({checker}, {1, 4, 4, Layout::NTCHW}, unsupported); } catch (const std::exception&) { ++rejected; }
+        const auto config_path = std::filesystem::temp_directory_path() / "video-classification-antialias-test.json";
+        {
+            std::ofstream config_file(config_path);
+            config_file << R"({"shortest_edge":2,"interpolation":1,"antialias":true,"rescale":0.0039215686,"offset":0,"mean":[0,0,0],"std":[1,1,1]})";
+        }
+        require(load_preprocess_config(config_path.string(), PreprocessConfig{}).antialias, "boolean antialias config not loaded");
+        {
+            std::ofstream config_file(config_path);
+            config_file << R"({"shortest_edge":2,"interpolation":1,"antialias":0.5,"rescale":0.0039215686,"offset":0,"mean":[0,0,0],"std":[1,1,1]})";
+        }
+        try { (void)load_preprocess_config(config_path.string(), PreprocessConfig{}); } catch (const std::exception&) { ++rejected; }
+        std::filesystem::remove(config_path);
         config.std[0] = 0;
         try { (void)preprocess({frames[0]}, {1, 2, 2, Layout::NTCHW}, config); } catch (const std::exception&) { ++rejected; }
-        require(rejected == 4, "zero std accepted");
+        require(rejected == 6, "invalid preprocessing config accepted");
         const auto path = std::filesystem::temp_directory_path() / "video-classification-test.avi";
         {
             cv::VideoWriter writer(path.string(), cv::VideoWriter::fourcc(77, 74, 80, 71), 10, cv::Size(16, 16));
