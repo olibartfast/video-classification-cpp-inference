@@ -183,7 +183,7 @@ def main() -> int:
     original_prompt_video = model._reasoner.prompt_video
 
     def record_raw(*positional, **keywords):
-        keywords["return_thinking"] = True
+        # Preserve the adapter's generation kwargs and capture its exact response.
         response = original_prompt_video(*positional, **keywords)
         raw_response.append(response)
         return response

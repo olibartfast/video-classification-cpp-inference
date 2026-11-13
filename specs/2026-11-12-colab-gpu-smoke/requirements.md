@@ -23,7 +23,7 @@ Training/provisioning a private V-JEPA 2.1 package, HMDB-51 probe comparisons, C
 
 ## Decisions and constraints
 
-- User selected Brev first, then explicitly switched to Colab after provider/credit failures. No further Brev provisioning is part of this phase.
+- User initially selected Brev, then switched to Colab after provider/credit failures. On 2026-11-13 the user resumed Brev and authorized one single-GPU instance; this supersedes Colab as the runtime for this smoke. The Drive notebook remains delivered, but its execution path is still available for separate validation.
 - Use the public pretrained reasoner only; diffusion generation is not needed. Do not substitute the unrelated whole omni-model task for Roboflow's adapter.
 - Reuse Colab's CUDA torch/torchvision with explicit installed-version constraints in an isolated environment; pin Transformers 5.15.0. Actual installation compatibility is unverified.
 - The Drive connector can upload/read the notebook, not allocate or execute a Colab GPU. The user must start the Colab runtime; a saved notebook is not evidence of execution.

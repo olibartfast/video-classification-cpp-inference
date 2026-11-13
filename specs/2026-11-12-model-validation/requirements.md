@@ -16,7 +16,7 @@ Specify artifact admission, frozen-probe evaluation, source-to-C++ tensor/logit 
 
 ## Out of scope
 
-- Actual GPU smoke execution is tracked by the [Colab feature packet](../2026-11-12-colab-gpu-smoke/requirements.md), roadmap phase 1.
+- Public Cosmos GPU smoke execution is tracked by the [GPU smoke packet](../2026-11-12-colab-gpu-smoke/requirements.md), roadmap phase 1. A pinned zero-shot temporal run has passed on Brev; this does not establish a clip-classifier head, ONNX parity, or HMDB accuracy.
 - Dataset acquisition, probe training and real-classifier exports remain planned in roadmap phases 2–3.
 - Temporal integration and the trained V-JEPA 2.1 comparison remain planned in roadmap phases 4–5.
 - GPU execution inside the C++ CLI, streaming UI, deployment and distribution packaging are deferred in the roadmap.
@@ -63,7 +63,7 @@ Specify artifact admission, frozen-probe evaluation, source-to-C++ tensor/logit 
 - **N4 Temporal correctness:** Frame indices are zero-based and inclusive when an upstream contract says so; convert to seconds using the returned/source FPS and document rounding.
 - **N5 Security:** API keys come from runtime secrets/environment and never enter manifests, logs or checked-in examples.
 - **N6 Scope:** This packet specifies future classifier evaluation and temporal integration. Authorized preparation of the standalone GPU smoke is tracked separately; dataset training, deployed backends and benchmark results remain deferred.
-- **N7 GPU reproducibility:** A GPU experiment records machine/driver/runtime/model revisions, peak memory and execution cost where applicable. The [GPU evidence log](../2026-11-12-colab-gpu-smoke/validation.md) records the Brev failures and switch to Colab. No GPU inference has been performed.
+- **N7 GPU reproducibility:** A GPU experiment records machine/driver/runtime/model revisions, peak memory and execution cost where applicable. The [GPU evidence log](../2026-11-12-colab-gpu-smoke/validation.md) records a successful pinned Cosmos temporal smoke on Brev and the earlier provider failures. No classifier benchmark or C++ GPU backend has been validated.
 
 ## Dependencies and open questions
 

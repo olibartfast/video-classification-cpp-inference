@@ -19,10 +19,12 @@ Checkpoint: notebook code compiles, embedded source matches, outputs are empty b
 3. Inspect model/source revisions and hashes, raw answer and spans, coordinate bounds, dtype, timings and peak memory.
 4. Record a passing, partial or failed runtime result in [validation](validation.md), linking the saved Drive run folder. Only a successful timeline closes phase 1.
 
-Checkpoint: [runtime validation](validation.md) passes. Status: pending access to an executing Colab session and its outputs.
+Checkpoint: [runtime validation](validation.md) passes for the Brev smoke. Status: the real GPU inference is complete; executing the Colab notebook and verifying its Drive output persistence remain untested.
 
 ## Replan record
 
 Brev provisioned an RTX 6000 Ada workspace that entered FAILURE before SSH. Reset returned Internal Server Error; the user authorized deletion. The L40S replacement was rejected for insufficient credits to fund thirty minutes. The user then selected Colab and explicitly requested the Google Drive connector. No GPU inference ran on Brev.
+
+On 2026-11-13 the user resumed Brev and authorized one A6000 instance. After an initial partial run exposed a response-capture instrumentation error, the harness was corrected and the pinned zero-shot action adapter completed with one valid span. Evidence is retained locally under `results/cosmos3-smoke/`. The Drive notebook's execution and Drive persistence remain untested.
 
 This corrected packet is a retrospective adoption of already prepared code. All new runtime steps must execute against the acceptance checks recorded here; do not backdate validation-before-implementation compliance.

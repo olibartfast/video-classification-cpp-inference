@@ -31,7 +31,7 @@ Roboflow source documents both self-hosted inference-models and HTTP/Workflows u
 
 ## GPU validation
 
-The active [Colab packet](../2026-11-12-colab-gpu-smoke/requirements.md) owns the standalone inference harness, environment and runtime evidence. Brev provisioning failed and the user selected Colab. No GPU result has been produced. This does not change the C++ CPU runtime contract.
+The active [GPU smoke packet](../2026-11-12-colab-gpu-smoke/requirements.md) owns the standalone inference harness, environment and runtime evidence. The pinned Cosmos zero-shot temporal adapter completed on Brev; its result does not establish classifier logits, C++ GPU support, or HMDB accuracy. The Colab notebook's runtime persistence path remains untested. This does not change the C++ CPU runtime contract.
 
 ## Traceability
 
