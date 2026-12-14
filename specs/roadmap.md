@@ -10,6 +10,7 @@ Status describes delivered behavior, with validation evidence linked separately.
 | 3 — Prove classifier parity | Frozen head/export, tensor and logit agreement, then controlled three-split results. | VideoMAE tensor, source/ONNX, native, same-frame C++ preprocessing and one real-clip smoke gates pass. HMDB evaluation and three-split metrics remain pending. | [Model plan](2026-11-12-model-validation/plan.md), tasks T3–T6, T9, T11, [candidate protocol](../docs/validation/videomae-first-candidate.md). |
 | 4 — Temporal API boundary | Typed timeline output and error handling without changing the clip classifier. | Planned. | [Model plan](2026-11-12-model-validation/plan.md), T7. |
 | 5 — Trained temporal comparison | Compare V-JEPA 2.1 and Cosmos under their actual task contracts. | Planned; trained V-JEPA package unavailable. | [Model validation](2026-11-12-model-validation/validation.md), T8. |
+| 6 — DINOv3 video candidate | Determine whether a frozen DINOv3 image backbone plus a trained attentive probe can be admitted as a CPU ONNX clip classifier. | Specified only; no weights, training, export, parity or accuracy checks executed. | [Requirements](2026-12-14-dinov3-video-classification/requirements.md), [plan](2026-12-14-dinov3-video-classification/plan.md), [validation](2026-12-14-dinov3-video-classification/validation.md). |
 
 ## Deferred
 
